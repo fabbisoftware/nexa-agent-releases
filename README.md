@@ -20,6 +20,11 @@ irm https://downloads.agilekit.cc/nexa-agent-dl/install.ps1 | iex
 Full instructions, direct downloads and checksum verification: https://downloads.agilekit.cc/nexa-agent-dl/.
 The npm-based NEXA CLI (Node 22.19+) is at https://downloads.agilekit.cc/nexa-dl/.
 
+`nexa-dl/install.sh` (the npm-based CLI) checks the tarball's sha256 against `nexa-dl/versions.json` before
+`npm install -g`, installing from the checked local file. Behaviour change (fabbisoftware/nexa-agent-releases#4):
+when `versions.json` cannot be read, or does not list the version asked for, it stops with nothing installed;
+before, it fell back to the version written into the script (`DEFAULT_VERSION`) without a checksum.
+
 ## What is in this repository
 
 | Path | What |
