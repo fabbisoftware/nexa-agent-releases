@@ -4,6 +4,7 @@
 // fields and the regions between <!--nexa:name--> markers.
 //
 //   node scripts/render-site.mjs cli   --bundle <bundle.json> --notes-file <notes.md> [--date YYYY-MM-DD]
+//        (a bundle.json with host_contract, shapes and examples puts them in the versions.json entry)
 //   node scripts/render-site.mjs agent --version <v> --dist <dir with archives + SHA256SUMS> --notes-file <notes.md> [--node <v>] [--date …]
 //   node scripts/render-site.mjs check
 //   node scripts/render-site.mjs drift     # site/ against the live site, before rendering or deploying
@@ -66,7 +67,35 @@ function setDefaultVersion(file, version) {
 }
 
 /** Render a new NEXA CLI version into site/nexa-dl. Returns the files written. */
-export function renderCli(site, { version, sha256, size, date = today(), notesHtml, multiPlatform = false }) {
+/**
+ * The host-facing fields of a versions.json entry (N-07): the contract version and command
+ * shapes the build answers, and its golden examples asset. Only keys the bundle carries are
+ * written: a bundle built before them adds none, and a host reads a missing key as unknown.
+ */
+export function contractFields(bundle) {
+  const out = {};
+  if ("host_contract" in bundle) {
+    if (typeof bundle.host_contract !== "string" || !/^\d+\.\d+$/.test(bundle.host_contract)) throw new Error(`host_contract must be "<major>.<minor>", got ${JSON.stringify(bundle.host_contract)}`);
+    out.host_contract = bundle.host_contract;
+  }
+  if ("shapes" in bundle) {
+    if (bundle.shapes !== null && !(Array.isArray(bundle.shapes) && bundle.shapes.every((x) => typeof x?.command === "string" && typeof x?.kind === "string" && Number.isInteger(x?.schema_version))))
+      throw new Error("shapes must be null or [{command, kind, schema_version}]");
+    out.shapes = bundle.shapes === null ? null : bundle.shapes.map(({ command, kind, schema_version }) => ({ command, kind, schema_version }));
+  }
+  if ("examples" in bundle) {
+    const ex = bundle.examples;
+    if (ex === null) out.examples = null;
+    else {
+      if (ex?.file !== `nexa-contract-examples-${bundle.version}.tgz`) throw new Error(`examples.file must be nexa-contract-examples-${bundle.version}.tgz, got ${ex?.file}`);
+      if (!/^[0-9a-f]{64}$/.test(ex.sha256 ?? "")) throw new Error("examples.sha256 must be 64 hex characters");
+      out.examples = { url: `${TGZ_BASE}/${ex.file}`, sha256: ex.sha256 };
+    }
+  }
+  return out;
+}
+
+export function renderCli(site, { version, sha256, size, date = today(), notesHtml, multiPlatform = false, contract = {} }) {
   if (!isVersion(version)) throw new Error(`not a version: ${version}`);
   if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error("sha256 must be 64 hex characters");
   if (!Number.isInteger(size) || size <= 0) throw new Error("size must be a positive integer");
@@ -80,7 +109,7 @@ export function renderCli(site, { version, sha256, size, date = today(), notesHt
   if (previous && compareVersions(version, previous.version) <= 0) throw new Error(`${version} is not newer than the latest ${previous.version}`);
   versions.latest = version;
   versions.url = url;
-  versions.versions.unshift({ version, url, sha256, date });
+  versions.versions.unshift({ version, url, sha256, date, ...contract });
   writeJson(versionsFile, versions);
 
   const manifestFile = join(dir, "manifest.json");
@@ -188,6 +217,10 @@ export function checkSite(site) {
   if (versions.versions[0]?.version !== latest) problems.push("nexa-dl/versions.json: latest is not the first entry");
   if (manifest.version !== latest) problems.push(`nexa-dl/manifest.json is ${manifest.version}, versions.json latest is ${latest}`);
   if (entry && manifest.sha256 !== entry.sha256) problems.push("nexa-dl/manifest.json sha256 differs from versions.json");
+  for (const v of versions.versions) {
+    if (v.examples && v.examples.url !== `${TGZ_BASE}/nexa-contract-examples-${v.version}.tgz`) problems.push(`nexa-dl/versions.json: examples url of ${v.version} is not ${TGZ_BASE}/nexa-contract-examples-${v.version}.tgz`);
+    if (v.examples && !/^[0-9a-f]{64}$/.test(v.examples.sha256 ?? "")) problems.push(`nexa-dl/versions.json: examples sha256 of ${v.version} is not 64 hex characters`);
+  }
   for (const f of ["install.sh", "verify.sh"]) {
     if (!readFileSync(join(cli, f), "utf8").includes(`DEFAULT_VERSION="${latest}"`)) problems.push(`nexa-dl/${f}: DEFAULT_VERSION is not ${latest}`);
   }
@@ -292,7 +325,7 @@ function main(argv) {
   if (mode === "cli") {
     if (!args.bundle) throw new Error("--bundle <bundle.json> is required");
     const b = readJson(args.bundle);
-    const files = renderCli(site, { version: b.version, sha256: b.sha256, size: b.size, date: args.date, notesHtml, multiPlatform: Array.isArray(b.targets) && b.targets.length > 1 });
+    const files = renderCli(site, { version: b.version, sha256: b.sha256, size: b.size, date: args.date, notesHtml, multiPlatform: Array.isArray(b.targets) && b.targets.length > 1, contract: contractFields(b) });
     process.stdout.write(`✓ nexa-dl ${b.version}: ${files.length} files\n`);
   } else if (mode === "agent") {
     if (!args.version || !args.dist) throw new Error("--version and --dist are required");

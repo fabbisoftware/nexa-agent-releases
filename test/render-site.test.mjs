@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { compareVersions, markdownToHtml, parseSums, readRegion, replaceRegion } from "../scripts/lib.mjs";
-import { checkSite, driftFrom, liveSite, renderAgent, renderCli } from "../scripts/render-site.mjs";
+import { checkSite, contractFields, driftFrom, liveSite, renderAgent, renderCli } from "../scripts/render-site.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SHA = "a".repeat(64);
@@ -100,6 +100,41 @@ describe("render-site", () => {
   it("refuses to rewrite a published CLI version or go backwards", () => {
     assert.throws(() => renderCli(site, { version: NEXT, sha256: SHA, size: 1, notesHtml: "<p>x</p>" }), /never rewritten/);
     assert.throws(() => renderCli(site, { version: "3.7.0", sha256: SHA, size: 1, notesHtml: "<p>x</p>" }), /not newer/);
+  });
+
+  it("puts host_contract, shapes and the examples asset of a bundle into the versions.json entry (N-07)", () => {
+    const copy = join(mkdtempSync(join(tmpdir(), "nexa-site-n07-")), "site");
+    cpSync(join(ROOT, "site"), copy, { recursive: true });
+    const shapes = [{ command: "nexa catalog --json", kind: "nexa.catalog", schema_version: 1 }];
+    const bundle = { version: NEXT, host_contract: "1.4", shapes, examples: { file: `nexa-contract-examples-${NEXT}.tgz`, sha256: OTHER, size: 900, files: ["examples/nexa-catalog.v1.json"] } };
+    renderCli(copy, { version: NEXT, sha256: SHA, size: 10, date: "2026-12-12", notesHtml: "<p>x</p>", contract: contractFields(bundle) });
+    const versions = JSON.parse(readFileSync(join(copy, "nexa-dl", "versions.json"), "utf8"));
+    assert.deepEqual(versions.versions[0], {
+      version: NEXT,
+      url: `https://dl.agilekit.cc/nexa-${NEXT}.tgz`,
+      sha256: SHA,
+      date: "2026-12-12",
+      host_contract: "1.4",
+      shapes,
+      examples: { url: `https://dl.agilekit.cc/nexa-contract-examples-${NEXT}.tgz`, sha256: OTHER },
+    });
+    assert.deepEqual(checkSite(copy), []);
+    // older entries are untouched: no field is made up for them
+    assert.equal("host_contract" in versions.versions[1], false);
+    // a wrong examples URL is a site inconsistency
+    versions.versions[0].examples.url = "https://dl.agilekit.cc/elsewhere.tgz";
+    writeFileSync(join(copy, "nexa-dl", "versions.json"), JSON.stringify(versions, null, 2));
+    assert.match(checkSite(copy).join("\n"), /examples url of/);
+    rmSync(dirname(copy), { recursive: true, force: true });
+  });
+
+  it("takes only the keys a bundle carries, null as null, and refuses malformed ones", () => {
+    assert.deepEqual(contractFields({ version: "1.0.0" }), {});
+    assert.deepEqual(contractFields({ version: "1.0.0", host_contract: "1.2", shapes: null, examples: null }), { host_contract: "1.2", shapes: null, examples: null });
+    assert.throws(() => contractFields({ version: "1.0.0", host_contract: 1.4 }), /host_contract/);
+    assert.throws(() => contractFields({ version: "1.0.0", shapes: [{ command: "x" }] }), /shapes/);
+    assert.throws(() => contractFields({ version: "1.0.0", examples: { file: "nexa-contract-examples-2.0.0.tgz", sha256: SHA } }), /examples.file/);
+    assert.throws(() => contractFields({ version: "1.0.0", examples: { file: "nexa-contract-examples-1.0.0.tgz", sha256: "x" } }), /examples.sha256/);
   });
 
   it("renders an agent release from a dist dir", () => {
