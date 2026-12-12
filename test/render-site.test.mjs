@@ -105,6 +105,7 @@ describe("render-site", () => {
   it("puts host_contract, shapes and the examples asset of a bundle into the versions.json entry (N-07)", () => {
     const copy = join(mkdtempSync(join(tmpdir(), "nexa-site-n07-")), "site");
     cpSync(join(ROOT, "site"), copy, { recursive: true });
+    const before = JSON.parse(readFileSync(join(copy, "nexa-dl", "versions.json"), "utf8")).versions;
     const shapes = [{ command: "nexa catalog --json", kind: "nexa.catalog", schema_version: 1 }];
     const bundle = { version: NEXT, host_contract: "1.4", shapes, examples: { file: `nexa-contract-examples-${NEXT}.tgz`, sha256: OTHER, size: 900, files: ["examples/nexa-catalog.v1.json"] } };
     renderCli(copy, { version: NEXT, sha256: SHA, size: 10, date: "2026-12-12", notesHtml: "<p>x</p>", contract: contractFields(bundle) });
@@ -119,8 +120,9 @@ describe("render-site", () => {
       examples: { url: `https://dl.agilekit.cc/nexa-contract-examples-${NEXT}.tgz`, sha256: OTHER },
     });
     assert.deepEqual(checkSite(copy), []);
-    // older entries are untouched: no field is made up for them
-    assert.equal("host_contract" in versions.versions[1], false);
+    // older entries are untouched: no field is made up or changed for them (the previous
+    // latest may already carry host_contract, so compare instead of testing for absence)
+    assert.deepEqual(versions.versions.slice(1), before);
     // a wrong examples URL is a site inconsistency
     versions.versions[0].examples.url = "https://dl.agilekit.cc/elsewhere.tgz";
     writeFileSync(join(copy, "nexa-dl", "versions.json"), JSON.stringify(versions, null, 2));
