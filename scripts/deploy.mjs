@@ -6,7 +6,7 @@
 //   node scripts/deploy.mjs --version <v> [--dry-run] [--smoke] [--assemble-local]
 //        [--skip-cli] [--skip-agent] [--skip-pages] [--allow-remove] [--config <file>]
 //
-// Steps: staged tarball sha256 → R2 (never overwrites) → publish the draft release
+// Steps: staged examples tarball (when versions.json lists one) and tarball sha256 → R2 (never overwrites) → publish the draft release
 // v<v> → copy site/nexa-dl and site/nexa-agent-dl into the local site root → refuse
 // when a path that is live now would disappear → wrangler pages deploy → read the
 // live site back → delete the staging branch. Preflight refuses a site/ behind the live
@@ -127,6 +127,11 @@ export function unservedDownloads(site, { uploads = null, publishes = null, get 
     const res = get(url);
     if (res.status !== 200) problems.push(`nexa-dl advertises ${cli.version}, but ${url} answers HTTP ${res.status}`);
     else if (sha256(res.body) !== cli.sha256) problems.push(`${url} is not the tarball nexa-dl/versions.json lists (sha256 ${sha256(res.body).slice(0, 12)}…, want ${cli.sha256.slice(0, 12)}…)`);
+    if (cli.examples) {
+      const ex = get(cli.examples.url);
+      if (ex.status !== 200) problems.push(`nexa-dl advertises ${cli.examples.url}, which answers HTTP ${ex.status}`);
+      else if (sha256(ex.body) !== cli.examples.sha256) problems.push(`${cli.examples.url} is not the examples tarball nexa-dl/versions.json lists`);
+    }
   }
   const agentFile = join(site, "nexa-agent-dl", "releases.json");
   const agent = existsSync(agentFile) ? readJson(agentFile) : { latest: null, releases: [] };
@@ -201,9 +206,35 @@ export async function deploy(opts) {
 
   const work = mkdtempSync(join(tmpdir(), "nexa-deploy-"));
   const report = [];
+  /** Put one staged file on R2 under its name; never overwrites different bytes. */
+  const uploadOnce = (file, name, want, contentType) => {
+    const got = sha256File(file);
+    if (got !== want) throw new Error(`${name}: sha256 ${got} differs from versions.json (${want})`);
+    step(`R2: ${cfg.r2Bucket}/${name} (${(statSync(file).size / 1048576).toFixed(1)} MB, sha256 ${got.slice(0, 12)}…)`);
+    const live = httpGet(`${TGZ_BASE}/${name}`);
+    if (live.status === 200) {
+      if (sha256(live.body) !== got) throw new Error(`${TGZ_BASE}/${name} already exists with different bytes; a published version is never overwritten`);
+      say("  already on R2 with the same sha256, skipped");
+    } else if (!dry) {
+      wrangler(["r2", "object", "put", `${cfg.r2Bucket}/${name}`, "--file", file, "--content-type", contentType, "--remote"]);
+      const check = httpGet(`${TGZ_BASE}/${name}`);
+      if (check.status !== 200 || sha256(check.body) !== got) throw new Error(`${TGZ_BASE}/${name} does not serve the uploaded bytes (HTTP ${check.status})`);
+      say(`  ✓ ${TGZ_BASE}/${name} serves sha256 ${got.slice(0, 12)}…`);
+    }
+  };
   try {
     // --- CLI tarball → R2 ------------------------------------------------------------
     if (doCli) {
+      // The golden examples (N-07) go first: the pages must never list an asset R2 does not serve.
+      const examples = cliEntry.examples;
+      if (examples) {
+        const exName = `nexa-contract-examples-${v}.tgz`;
+        if (staging.examples?.file !== exName || staging.examples?.sha256 !== examples.sha256) throw new Error(`versions.json lists ${exName} (sha256 ${examples.sha256.slice(0, 12)}…), staging.json does not`);
+        const exFile = join(work, exName);
+        writeFileSync(exFile, sh("git", ["-C", ROOT, "cat-file", "blob", `${stagingRef}:staging/${exName}`], { encoding: "buffer" }).stdout);
+        uploadOnce(exFile, exName, examples.sha256, "application/gzip");
+        report.push(`R2 ${TGZ_BASE}/${exName}`);
+      }
       const name = `nexa-${v}.tgz`;
       const tgz = join(work, name);
       writeFileSync(tgz, sh("git", ["-C", ROOT, "cat-file", "blob", `${stagingRef}:staging/${name}`], { encoding: "buffer" }).stdout);
@@ -212,17 +243,7 @@ export async function deploy(opts) {
       for (const [where, want] of [["staging.json", staging.bundle?.sha256], ["versions.json", cliEntry.sha256], ["manifest.json", manifest.version === v ? manifest.sha256 : cliEntry.sha256]]) {
         if (want !== got) throw new Error(`${name}: sha256 ${got} differs from ${where} (${want})`);
       }
-      step(`R2: ${cfg.r2Bucket}/${name} (${(statSync(tgz).size / 1048576).toFixed(1)} MB, sha256 ${got.slice(0, 12)}…)`);
-      const live = httpGet(`${TGZ_BASE}/${name}`);
-      if (live.status === 200) {
-        if (sha256(live.body) !== got) throw new Error(`${TGZ_BASE}/${name} already exists with different bytes; a published version is never overwritten`);
-        say("  already on R2 with the same sha256, skipped");
-      } else if (!dry) {
-        wrangler(["r2", "object", "put", `${cfg.r2Bucket}/${name}`, "--file", tgz, "--content-type", "application/gzip", "--remote"]);
-        const check = httpGet(`${TGZ_BASE}/${name}`);
-        if (check.status !== 200 || sha256(check.body) !== got) throw new Error(`${TGZ_BASE}/${name} does not serve the uploaded bytes (HTTP ${check.status})`);
-        say(`  ✓ ${TGZ_BASE}/${name} serves sha256 ${got.slice(0, 12)}…`);
-      }
+      uploadOnce(tgz, name, cliEntry.sha256, "application/gzip");
       report.push(`R2 ${TGZ_BASE}/${name}`);
     }
 

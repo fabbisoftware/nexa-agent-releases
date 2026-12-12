@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -125,6 +125,23 @@ describe("downloads guard (the pages never advertise what cannot be downloaded)"
     assert.deepEqual(unservedDownloads(site, { get: server({ [TGZ_URL]: TGZ, [SUMS_URL]: `${"d".repeat(64)}  nexa-agent-linux-x64.tar.gz\n` }).get }), [
       "release v3.8.0: SHA256SUMS differs from nexa-agent-dl/releases.json for nexa-agent-linux-x64.tar.gz",
     ]);
+  });
+
+  it("refuses a latest entry whose examples asset is not served with its sha256 (N-07)", () => {
+    const EX = Buffer.from("examples");
+    const EX_URL = "https://dl.agilekit.cc/nexa-contract-examples-3.8.0.tgz";
+    const file = join(site, "nexa-dl", "versions.json");
+    const saved = readFileSync(file, "utf8");
+    const versions = JSON.parse(saved);
+    versions.versions[0].examples = { url: EX_URL, sha256: sha256(EX) };
+    writeFileSync(file, JSON.stringify(versions));
+    try {
+      assert.deepEqual(unservedDownloads(site, { get: server({ [TGZ_URL]: TGZ, [SUMS_URL]: SUMS, [EX_URL]: EX }).get }), []);
+      assert.deepEqual(unservedDownloads(site, { get: server({ [TGZ_URL]: TGZ, [SUMS_URL]: SUMS }).get }), [`nexa-dl advertises ${EX_URL}, which answers HTTP 404`]);
+      assert.match(unservedDownloads(site, { get: server({ [TGZ_URL]: TGZ, [SUMS_URL]: SUMS, [EX_URL]: "other" }).get })[0], /is not the examples tarball/);
+    } finally {
+      writeFileSync(file, saved);
+    }
   });
 
   it("leaves the version this run uploads or publishes to that step", () => {
