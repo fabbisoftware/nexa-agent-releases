@@ -1,17 +1,17 @@
 {
   "product": "nexa",
-  "version": "3.13.0",
+  "version": "3.14.0",
   "rc": 1,
-  "tgz": "nexa-3.13.0.tgz",
-  "tgz_url": "https://dl.agilekit.cc/nexa-3.13.0.tgz",
-  "sha256": "1c0ec82237aedbfac8d2af75e6db8531d4528bf5fe9f320b7998c7001d9b2e44",
-  "size": 86481791,
-  "date": "2026-12-03",
+  "tgz": "nexa-3.14.0.tgz",
+  "tgz_url": "https://dl.agilekit.cc/nexa-3.14.0.tgz",
+  "sha256": "d3db3998750270a11a2c72b9435d6df7af7736b0a77e4ca7543b461ba9b91589",
+  "size": 86911032,
+  "date": "2026-12-12",
   "node": ">=22.19",
-  "install": "npm i -g https://dl.agilekit.cc/nexa-3.13.0.tgz",
+  "install": "npm i -g https://dl.agilekit.cc/nexa-3.14.0.tgz",
   "previous": {
-    "version": "3.12.0",
-    "sha256": "0bc65f73d92c5b37911abc64fcb858069d2bf2e50190303b9c62ec4c358a2dd7",
-    "url": "https://dl.agilekit.cc/nexa-3.12.0.tgz"
+    "version": "3.13.0",
+    "sha256": "1c0ec82237aedbfac8d2af75e6db8531d4528bf5fe9f320b7998c7001d9b2e44",
+    "url": "https://dl.agilekit.cc/nexa-3.13.0.tgz"
   }
 }

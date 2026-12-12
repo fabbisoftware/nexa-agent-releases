@@ -1,8 +1,41 @@
 {
-  "latest": "3.13.0",
-  "url": "https://dl.agilekit.cc/nexa-3.13.0.tgz",
+  "latest": "3.14.0",
+  "url": "https://dl.agilekit.cc/nexa-3.14.0.tgz",
   "_note": "3.2.0-alpha.13 and .14 were release-skew builds (cut from non-master commits, #198/#199) and are intentionally NOT in this dist — .12 -> .15 is the supported jump. .15 is the first build produced through the publish-guard (#199) + bundle-integrity gate (#256); .16 follows the same guarded flow.",
   "versions": [
+    {
+      "version": "3.14.0",
+      "url": "https://dl.agilekit.cc/nexa-3.14.0.tgz",
+      "sha256": "d3db3998750270a11a2c72b9435d6df7af7736b0a77e4ca7543b461ba9b91589",
+      "date": "2026-12-12",
+      "host_contract": "1.4",
+      "shapes": [
+        {
+          "command": "nexa doc readiness --json",
+          "kind": "nexa.readiness",
+          "schema_version": 1
+        },
+        {
+          "command": "nexa doc guide --json",
+          "kind": "nexa.guide",
+          "schema_version": 1
+        },
+        {
+          "command": "nexa catalog --json",
+          "kind": "nexa.catalog",
+          "schema_version": 1
+        },
+        {
+          "command": "nexa template outline --json",
+          "kind": "nexa.template-outline",
+          "schema_version": 1
+        }
+      ],
+      "examples": {
+        "url": "https://dl.agilekit.cc/nexa-contract-examples-3.14.0.tgz",
+        "sha256": "d0fb7cbe254516ca4adf0647b3186ffb9549c416e198309d1cae693308218836"
+      }
+    },
     {
       "version": "3.13.0",
       "url": "https://dl.agilekit.cc/nexa-3.13.0.tgz",
