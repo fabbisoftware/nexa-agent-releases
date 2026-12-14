@@ -88,7 +88,7 @@ footer{border-top:1px solid var(--line);margin-top:54px;padding:26px 0 64px}
 
   <header class="hero">
     <p class="eyebrow">NEXA CLI</p>
-    <h1>nexa<span class="pill"><!--nexa:version-->v3.14.0<!--/nexa:version--></span></h1>
+    <h1>nexa<span class="pill"><!--nexa:version-->v3.15.0<!--/nexa:version--></span></h1>
     <p class="lede">A self-contained AI coding agent for <b>Japanese SI delivery</b>. Scaffolds the full six-phase SDLC, drives requirement and design generation, validation gates, and a FARE knowledge base. One tarball - no monorepo, no registry auth.</p>
     <div class="phases">
       <span>intake</span><span class="arw">→</span><span>RD</span><span class="arw">→</span><span>BD</span><span class="arw">→</span><span>DD</span><span class="arw">→</span><span>coding</span><span class="arw">→</span><span>delivery</span>
@@ -105,7 +105,7 @@ footer{border-top:1px solid var(--line);margin-top:54px;padding:26px 0 64px}
     <p class="note">Or install the tarball directly with npm:</p>
     <div class="cmd">
       <div class="cmd-head"><span class="cmd-tag">npm</span><button class="copy" type="button">Copy</button></div>
-      <pre><code><span class="p">$</span>npm i -g <!--nexa:tgz-url-->https://dl.agilekit.cc/nexa-3.14.0.tgz<!--/nexa:tgz-url--></code></pre>
+      <pre><code><span class="p">$</span>npm i -g <!--nexa:tgz-url-->https://dl.agilekit.cc/nexa-3.15.0.tgz<!--/nexa:tgz-url--></code></pre>
     </div>
     <p>Then verify:</p>
     <div class="cmd">
@@ -190,7 +190,11 @@ footer{border-top:1px solid var(--line);margin-top:54px;padding:26px 0 64px}
     <div class="log">
 <!--nexa:changelog-->
       <div class="item">
-        <span class="v">3.14.0</span><span class="tag-new">latest</span>
+        <span class="v">3.15.0</span><span class="tag-new">latest</span>
+        <p>NEXA can now run without a network: <code class="k">nexa init --no-human-mcp</code> leaves out the MCP server fetched from npm, <code class="k">nexa scan</code> installs its Python engine from a local wheelhouse with <code class="k">NEXA_WHEELHOUSE</code>, and <code class="k">nexa doctor --offline</code> lists anything that would still need the network. <code class="k">nexa catalog --json</code> now describes every phase and document type (host contract 1.6), and graph edges keep their confidence level.</p>
+      </div>
+      <div class="item">
+        <span class="v">3.14.0</span>
         <p>SD now comes before BD: <b><code class="k">nexa sd</code></b> writes the System Design, and a BD-1 without one is blocked until it exists. New read-only commands <b><code class="k">nexa catalog</code></b>, <b><code class="k">nexa doc readiness</code></b>, <b><code class="k">nexa doc guide</code></b> and <b><code class="k">nexa template outline</code></b> show what the install ships and what a project still needs, and quality gates no longer pass on empty headings or padding. Scans now report the legacy source they could not read, and <code class="k">llm.egress: local-only</code> never falls back to a cloud provider.</p>
       </div>
       <div class="item">
