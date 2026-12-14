@@ -1,6 +1,44 @@
 {
-  "latest": "3.10.2",
+  "latest": "3.15.0",
   "releases": [
+    {
+      "version": "3.15.0",
+      "date": "2026-12-14",
+      "node": "22.24.0",
+      "assets": [
+        {
+          "name": "nexa-agent-darwin-arm64.tar.gz",
+          "target": "darwin-arm64",
+          "size": 93062091,
+          "sha256": "3075c58a3f51cb71334b177f3978186f4c086fd859d5efc27221f6922b35c115"
+        },
+        {
+          "name": "nexa-agent-darwin-x64.tar.gz",
+          "target": "darwin-x64",
+          "size": 94616439,
+          "sha256": "fa08e463fe86a90e17cd703408cb7706546885f252e409dd38a3a5283c8efee6"
+        },
+        {
+          "name": "nexa-agent-linux-x64.tar.gz",
+          "target": "linux-x64",
+          "size": 99478271,
+          "sha256": "c6a9c3958f902c721243b7cee16c89b0fd6be2aaef4d67eb2dc82ecd94cb9a10"
+        },
+        {
+          "name": "nexa-agent-linux-arm64.tar.gz",
+          "target": "linux-arm64",
+          "size": 98673787,
+          "sha256": "6cf554f2915f7a829c5d9f16ab4b418f0269b8cc6938098bf272d63e250e505e"
+        },
+        {
+          "name": "nexa-agent-windows-x64.zip",
+          "target": "win32-x64",
+          "size": 109571079,
+          "sha256": "86157660b291a9f45c6deea829bd8e756b70b89d3db5e8f0c963531acdc7b295"
+        }
+      ],
+      "notes_html": "<p>NEXA can now run without a network: <code class=\"k\">nexa init --no-human-mcp</code> leaves out the MCP server fetched from npm, <code class=\"k\">nexa scan</code> installs its Python engine from a local wheelhouse with <code class=\"k\">NEXA_WHEELHOUSE</code>, and <code class=\"k\">nexa doctor --offline</code> lists anything that would still need the network. <code class=\"k\">nexa catalog --json</code> now describes every phase and document type (host contract 1.6), and graph edges keep their confidence level.</p>"
+    },
     {
       "version": "3.10.2",
       "date": "2026-11-01",
